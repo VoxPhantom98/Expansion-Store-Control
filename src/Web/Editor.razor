@@ -1,0 +1,118 @@
+@page "/expansion-store-control"
+@namespace Vox.ShopControl.Web
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Components
+@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.AspNetCore.Components.Forms
+@using Microsoft.AspNetCore.Components.Web
+@attribute [Authorize(Policy = "Administrator")]
+@layout SPTarkov.Server.Web.Layout.BaseMainLayout
+@inject ShopConfigStore Store
+@inject AuthenticationStateProvider Authentication
+@inject IAuthorizationService Authorization
+<PageTitle>Expansion Store Control</PageTitle>
+<EditorStyles />
+<section class="vox-shop">
+    <a class="back-to-server" href="/"><StoreIcon Name="back" />Back to server</a>
+    <header class="hero">
+        <div class="brand"><div class="brandmark"><StoreIcon Name="Editions" /></div><div><div class="eyebrow">STORE MANAGEMENT</div><h1>Expansion Store Control</h1><p>Your store. Your economy.</p></div></div>
+        @if(snapshot is not null && authorized)
+        {<div class="stats"><div class="stat"><strong>@ManagedOffers.Count()</strong><span>Offers</span></div><div class="stat"><strong>@Roots(false).Count()</strong><span>Categories</span></div><div class="stat"><strong>@ManagedOffers.Count(p=>p.Value.Price.HasValue)</strong><span>Custom prices</span></div></div>}
+    </header>
+    @if(!authorized)
+    {<div class="error" role="alert">Sign in with a SIC administrator account to edit store settings.</div>}
+    else if(snapshot is null)
+    {<div class="error" role="alert">@error</div>}
+    else
+    {
+        <div class="notice"><StoreIcon Name="clock" /><span><strong>Restart required.</strong> Save changes, restart the server, then relaunch the game.</span></div>
+        @if(error is not null){<div class="error" role="alert">@error</div>}
+        @if(message is not null){<div class="saved" role="status">@message</div>}
+        <EditForm Model="snapshot.Config" OnValidSubmit="Save">
+            <ValidationSummary />
+            <div class="layout">
+                <nav aria-label="Store categories">
+                    <button type="button" class="@(selected=="home"?"active":"")" @onclick='()=>Select("home")'><StoreIcon Name="grid" />Overview <span class="count">@ManagedOffers.Count()</span></button>
+                    <div class="nav-label">IN-GAME STORE</div>
+                    @foreach(var root in Roots(false))
+                    {
+                        <button type="button" class="@(selected==root.Id?"active":"")" @onclick="()=>Select(root.Id)"><StoreIcon Name="@root.Name" />@root.Name <span class="count">@Count(root.Id)</span></button>
+                        @foreach(var child in Children(root.Id))
+                        {<button type="button" class="child @(selected==child.Id?"active":"")" @onclick="()=>Select(child.Id)">@child.Name <span class="count">@Count(child.Id)</span></button>}
+                    }
+                    @if(ManagedOffers.Any(p=>p.Value.Groups.Count==0))
+                    {<button type="button" class="@(selected=="other"?"active":"")" @onclick='()=>Select("other")'><StoreIcon />Other offers <span class="count">@Count("other")</span></button>}
+                    @if(ExtraVisible)
+                    {
+                        <div class="nav-label">EXPANSION STORE ++</div>
+                        @foreach(var root in Roots(true))
+                        {
+                            <button type="button" class="@(selected==root.Id?"active":"")" @onclick="()=>Select(root.Id)"><StoreIcon Name="settings" />@root.Name <span class="count">@Count(root.Id)</span></button>
+                            @foreach(var child in Children(root.Id))
+                            {<button type="button" class="child @(selected==child.Id?"active":"")" @onclick="()=>Select(child.Id)">@child.Name <span class="count">@Count(child.Id)</span></button>}
+                        }
+                    }
+                </nav>
+                <main>
+                    <div class="section-head"><div><div class="section-kicker">@(IsOverview?"CATALOG":"OFFER SETTINGS")</div><h2>@Heading</h2><p>@(IsOverview?"Choose a category to manage its offers.":"Adjust availability and TarCoin prices for this selection.")</p></div></div>
+                    <div class="toolbar"><div class="searchbox"><StoreIcon Name="search" /><input type="search" aria-label="Search store offers" placeholder="Search offers, categories, or IDs" @bind="search" @bind:event="oninput" /></div><select aria-label="Filter offers" @bind="filter"><option value="all">All offers</option><option value="overrides">Custom prices</option><option value="disabled">Disabled offers</option></select></div>
+                    @if(IsOverview)
+                    {
+                        <div class="grid">
+                        @foreach(var root in Roots(false))
+                        {<button type="button" class="group-card" @onclick="()=>Select(root.Id)"><div class="card-top"><span class="category-icon"><StoreIcon Name="@root.Name" /></span><span class="card-count">@Count(root.Id) offers</span><StoreIcon Name="arrow" /></div><strong>@root.Name</strong><span class="card-description">@Description(root)</span></button>}
+                        </div>
+                    }
+                    else
+                    {
+                        @if(string.IsNullOrWhiteSpace(search)&&Children(selected).Any())
+                        {<div class="subnav">@foreach(var child in Children(selected)){<button type="button" @onclick="()=>Select(child.Id)">@child.Name (@Count(child.Id))</button>}</div>}
+                        @foreach(var group in Visible.GroupBy(p=>CatalogGroups.PrimaryPath(snapshot.Config,p.Value)))
+                        {
+                            <div class="group-heading"><h3>@group.Key</h3><span class="count">@group.Count() offers</span></div>
+                            <div class="table-wrap"><table><thead><tr><th>Offer</th><th>Enabled</th><th>Original</th><th>Custom TarCoins</th></tr></thead><tbody>
+                            @foreach(var entry in group)
+                            {
+                                <tr @key="entry.Key"><td><strong>@entry.Value.Name</strong><details class="offer-id"><summary>Offer ID</summary><small>@entry.Key</small></details></td><td><InputCheckbox @bind-Value="entry.Value.Enabled" role="switch" aria-label="@($"Enable {entry.Value.Name}")" /></td><td class="muted">@(entry.Value.OriginalPrice?.ToString("N0")??"-")</td><td><InputNumber TValue="int?" @bind-Value="entry.Value.Price" min="0" max="2147483647" placeholder="Original" aria-label="@($"TarCoin price for {entry.Value.Name}")" /><ValidationMessage For="@(()=>entry.Value.Price)" /></td></tr>
+                            }
+                            </tbody></table></div>
+                        }
+                        @if(!Visible.Any()){<div class="empty">No offers match these settings.</div>}
+                        <p class="footnote">Blank uses the original price. Zero makes an offer free. Disabled offers and bundles containing them cannot be purchased.</p>
+                    }
+                    <div class="integration"><div class="category-icon"><StoreIcon Name="settings" /></div><div class="integration-content"><label><span><strong>Expansion Store ++</strong><span class="badge @(snapshot.Config.ExpansionStorePlusPlusInstalled?"":"absent")">@(snapshot.Config.ExpansionStorePlusPlusInstalled?"DETECTED":"NOT INSTALLED")</span></span><InputCheckbox @bind-Value="snapshot.Config.EnableExpansionStorePlusPlusIntegration" role="switch" aria-label="Manage Expansion Store ++ offers" disabled="@(!snapshot.Config.ExpansionStorePlusPlusInstalled)" /></label><p>Include its offers in this editor. Turning integration off leaves its own prices and settings in control.</p></div></div>
+                    @if(IsOverview&&ExtraVisible)
+                    {<div class="group-heading"><h3>Expansion Store ++</h3></div><div class="grid">@foreach(var root in Roots(true)){<button type="button" class="group-card" @onclick="()=>Select(root.Id)"><div class="card-top"><span class="category-icon"><StoreIcon Name="settings" /></span><span class="card-count">@Count(root.Id) offers</span><StoreIcon Name="arrow" /></div><strong>@root.Name</strong><span class="card-description">Optional store integration</span></button>}</div>}
+                    <details class="advanced-defaults"><summary>Advanced defaults</summary><div class="advanced"><label>New currency pack price <InputNumber TValue="int?" @bind-Value="snapshot.Config.NewCurrencyPackPrice" min="0" max="2147483647" placeholder="Original" /></label><small>Blank keeps original prices. This applies only to new packs. Edit existing packs in PvE Zone / In-game currency.</small></div></details>
+                    <div class="savebar"><span class="save-hint"><StoreIcon Name="clock" />Changes apply after a server restart.</span><div class="save-actions"><button type="button" @onclick="Reload">Reload saved</button><button type="submit" class="primary"><StoreIcon Name="save" />Save changes</button></div></div>
+                </main>
+            </div>
+        </EditForm>
+    }
+</section>
+@code {
+    private ConfigSnapshot? snapshot;
+    private bool authorized;
+    private string search="",filter="all",selected="home";
+    private string? error,message;
+    private bool ExtraVisible=>snapshot!.Config.EnableExpansionStorePlusPlusIntegration&&snapshot.Config.ExpansionStorePlusPlusInstalled;
+    private bool IsOverview=>selected=="home"&&string.IsNullOrWhiteSpace(search)&&filter=="all";
+    private string Heading=>!string.IsNullOrWhiteSpace(search)?"Search results":selected=="home"?"Browse categories":snapshot!.Config.Groups.FirstOrDefault(g=>g.Id==selected)?.Path??"Other offers";
+    private IEnumerable<KeyValuePair<string,OfferSetting>> ManagedOffers=>snapshot!.Config.Offers.Where(p=>!CatalogGroups.IsExtra(p.Key)||ExtraVisible);
+    private IEnumerable<KeyValuePair<string,OfferSetting>> Visible=>ManagedOffers
+        .Where(p=>!string.IsNullOrWhiteSpace(search)||selected=="home"||CatalogGroups.Within(snapshot!.Config,p.Value,selected))
+        .Where(p=>string.IsNullOrWhiteSpace(search)||p.Value.Name.Contains(search,StringComparison.OrdinalIgnoreCase)||p.Key.Contains(search,StringComparison.OrdinalIgnoreCase)||CatalogGroups.PrimaryPath(snapshot!.Config,p.Value).Contains(search,StringComparison.OrdinalIgnoreCase))
+        .Where(p=>filter!="overrides"||p.Value.Price.HasValue).Where(p=>filter!="disabled"||!p.Value.Enabled)
+        .OrderBy(p=>CatalogGroups.PrimaryPath(snapshot!.Config,p.Value)).ThenBy(p=>p.Value.Name);
+    private IEnumerable<ShopGroup> Roots(bool extra)=>snapshot!.Config.Groups.Where(g=>g.ExpansionStorePlusPlus==extra&&string.IsNullOrEmpty(g.ParentId)).OrderBy(g=>g.Order);
+    private IEnumerable<ShopGroup> Children(string parent)=>snapshot!.Config.Groups.Where(g=>g.ParentId==parent&&(!g.ExpansionStorePlusPlus||ExtraVisible)).OrderBy(g=>g.Order);
+    private int Count(string group)=>ManagedOffers.Count(p=>CatalogGroups.Within(snapshot!.Config,p.Value,group));
+    private string Description(ShopGroup group)=>Children(group.Id).Any()?string.Join(" / ",Children(group.Id).Select(g=>g.Name)):group.Name switch{
+        "Hot"=>"Featured offers and bundles","TarCoins"=>"Currency purchase offers","Hideout"=>"Styles, decorations, and upgrades","Stash"=>"Storage and stash expansions","Voice"=>"Character voice options","Special Offers"=>"Limited and special selections","Editions"=>"Game edition upgrades",_=>"Browse category offers"};
+    private void Select(string group){selected=group;search="";}
+    protected override async Task OnInitializedAsync()=>await Reload();
+    private async Task<bool> IsAdmin()=>(await Authorization.AuthorizeAsync((await Authentication.GetAuthenticationStateAsync()).User,null,"Administrator")).Succeeded;
+    private async Task Reload(){authorized=await IsAdmin();message=null;error=null;if(!authorized){snapshot=null;return;}try{snapshot=Store.Read();}catch(Exception ex){snapshot=null;error=ex.Message;}}
+    private async Task Save(){error=null;message=null;if(!await IsAdmin()){authorized=false;snapshot=null;return;}try{snapshot=Store.Save(snapshot!.Config,snapshot.Revision);message="Saved. Restart the SPT server and relaunch the game to apply these settings.";}catch(Exception ex){error=ex.Message;}}
+}
+

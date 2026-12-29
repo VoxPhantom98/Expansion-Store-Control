@@ -1,0 +1,27 @@
+@namespace Vox.ShopControl.Web
+@using Microsoft.AspNetCore.Components
+<svg class="esc-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="@Shape" /></svg>
+@code {
+    [Parameter] public string Name {get;set;}="";
+    private string Shape=>Name switch {
+        "Hot"=>"M13 3c1 5-3 5-1 9 1-2 3-2 4-4 5 6 4 13-4 13S2 14 7 9c-1 4 2 5 3 5-2-6 2-7 3-11Z",
+        "TarCoins"=>"M20 9c0 3-16 3-16 0s16-3 16 0Zm-16 0v8c0 4 16 4 16 0V9M4 13c0 4 16 4 16 0",
+        "Battle Pass"=>"M5 4h14v16l-7-4-7 4V4Zm4 5h6M9 12h6",
+        "Hideout"=>"m3 11 9-8 9 8M5 10v11h14V10M9 21v-7h6v7",
+        "Stash"=>"M4 6h16v14H4V6Zm-1 0V3h18v3M9 10h6v3H9v-3Z",
+        "Apparel"=>"m8 3-6 4 3 6 3-2v10h8V11l3 2 3-6-6-4c-1 4-7 4-8 0Z",
+        "Voice"=>"M9 4a3 3 0 0 1 6 0v8a3 3 0 0 1-6 0V4Zm-3 6v2a6 6 0 0 0 12 0v-2M12 18v4M9 22h6",
+        "Special Offers"=>"m3 12 9-9h8v8l-9 10-8-9ZM16 7h.01",
+        "Editions"=>"m3 7 9-4 9 4-9 4-9-4Zm0 5 9 4 9-4M3 17l9 4 9-4",
+        "PvE Zone"=>"M12 3 4 6v6c0 5 8 9 8 9s8-4 8-9V6l-8-3Zm-4 9 3 3 5-6",
+        "arrow"=>"M5 12h14m-6-6 6 6-6 6",
+        "back"=>"M19 12H5m6-6-6 6 6 6",
+        "search"=>"M10 17a7 7 0 1 0 0-14 7 7 0 0 0 0 14Zm5-2 6 6",
+        "save"=>"M5 3h12l4 4v14H3V3h2Zm2 0v6h10V3M7 21v-8h10v8",
+        "clock"=>"M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm0-14v5l3 2",
+        "grid"=>"M3 3h7v7H3V3Zm11 0h7v7h-7V3ZM3 14h7v7H3v-7Zm11 0h7v7h-7v-7Z",
+        "settings"=>"M4 7h16M4 17h16M8 4v6m8 4v6",
+        _=>"M4 5h16v14H4V5Zm4 4h8M8 13h5"
+    };
+}
+
