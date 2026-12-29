@@ -39,7 +39,7 @@ public class Startup(ShopTable shopTable, ISptLogger<Startup> logger) : IOnLoad
             }
             var disabled = ShopEditor.Apply(shopTable.Content, config);
             PurchaseGuard.Disabled = disabled;
-            var harmony = new Harmony("com.vox.shopcontrol");
+            var harmony = new Harmony("com.expansion.store.control");
             var prefix = new HarmonyMethod(typeof(PurchaseGuard), nameof(PurchaseGuard.Prefix)) { priority = Priority.First };
             harmony.Patch(typeof(TarcoinStoreService).GetMethod(nameof(TarcoinStoreService.TryPurchaseAsync))!, prefix: prefix);
             if (config.EnableExpansionStorePlusPlusIntegration && extraAssembly is not null)
