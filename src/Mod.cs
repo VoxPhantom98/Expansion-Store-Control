@@ -2,7 +2,7 @@ using SPTarkov.Server.Core.Models.Spt.Mod;
 namespace Vox.ShopControl;
 public record ModMetadata : IModMetadata, SPTarkov.Server.Web.IModBlazorMetadata
 {
-    public string ModGuid { get; init; } = "com.vox.shopcontrol";
+    public string ModGuid { get; init; } = "com.expansion.store.control";
     public string Name { get; init; } = "Expansion Store Control";
     public string Author { get; init; } = "Vox";
     public List<string>? Contributors { get; init; }
