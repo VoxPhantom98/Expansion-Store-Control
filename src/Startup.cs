@@ -42,6 +42,8 @@ public class Startup(ShopTable shopTable, ISptLogger<Startup> logger) : IOnLoad
             var harmony = new Harmony("com.expansion.store.control");
             var prefix = new HarmonyMethod(typeof(PurchaseGuard), nameof(PurchaseGuard.Prefix)) { priority = Priority.First };
             harmony.Patch(typeof(TarcoinStoreService).GetMethod(nameof(TarcoinStoreService.TryPurchaseAsync))!, prefix: prefix);
+            harmony.Patch(typeof(TarcoinStoreService).GetMethod(nameof(TarcoinStoreService.TrySpend))!,
+                prefix: new HarmonyMethod(typeof(FreePurchasePayment), nameof(FreePurchasePayment.Prefix)) { priority = Priority.First });
             if (config.EnableExpansionStorePlusPlusIntegration && extraAssembly is not null)
             {
                 harmony.Patch(extraPurchase!, prefix: prefix);
